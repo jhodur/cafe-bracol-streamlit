@@ -17,6 +17,7 @@ streamlit run app.py
 
 | Página | Qué hace |
 |---|---|
+| Inicio | Presentación del proyecto, autor, conjunto de datos y resultados |
 | Diagnóstico | Analiza una foto, marca las lesiones y dice la enfermedad |
 | Banco de fotos | 28 hojas de prueba escogidas al azar, con lo que marcó el experto para comparar |
 | Varias hojas | Analiza un grupo de fotos, el técnico corrige y se descarga un CSV |

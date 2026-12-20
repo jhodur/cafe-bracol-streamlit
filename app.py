@@ -9,6 +9,7 @@ import detector as D
 
 AQUI = Path(__file__).resolve().parent
 REPO = "https://github.com/jhodur/cafe-bracol-streamlit"
+VIDEO = "https://drive.google.com/file/d/1EEqAHFQvn5flHl3pnbqYzsd6GpiueQvf/view"
 NOMBRE = {"roya": "Roya", "minador": "Minador", "phoma": "Phoma", "cercospora": "Cercospora"}
 EJEMPLOS = {"Hoja sana": "sana.jpg", "Roya": "roya.jpg", "Roya y phoma": "roya_phoma.jpg", "Minador": "minador.jpg",
             "Cercospora": "cercospora.jpg", "Roya que empieza (el modelo falla)": "roya_leve_error.jpg"}
@@ -43,6 +44,57 @@ def veredicto(puntaje, umbral):
             st.error(f"**{NOMBRE[c]} detectada** (confianza {coma(puntaje[c])}). Un técnico debe confirmarla antes de actuar."
                      if c != "minador" else
                      f"**Minador detectado** (confianza {coma(puntaje[c])}). Un técnico debe confirmarlo antes de actuar.")
+
+
+def pag_inicio():
+    st.title("Detección temprana de enfermedades de la hoja de café a partir de una fotografía")
+    st.caption("Proyecto final · Aprendizaje de Máquina en BioInformática · Maestría en Computación · Universidad del Cauca · Diciembre de 2026")
+    izq, der = st.columns([3, 2], gap="large")
+    with izq:
+        st.markdown("""
+La roya y otras enfermedades de la hoja hacen perder cosecha cuando se detectan tarde. Hoy la revisión se hace a ojo,
+hoja por hoja, y depende de que un técnico pase por la finca.
+
+**Objetivo.** Detectar en la foto de una hoja de café cuatro enfermedades (**roya, minador, phoma y cercospora**) y
+avisar a tiempo, como apoyo al técnico y no como reemplazo.
+
+**Método.** El proyecto siguió las seis fases de CRISP-DM: comprensión del negocio, comprensión de los datos,
+preparación, modelado, evaluación y despliegue. Esta app es el ejercicio de despliegue.
+""")
+        a, b = st.columns(2)
+        a.markdown("**Autor**  \nJhonatan Durán Alvear")
+        b.markdown("**Docente**  \nDr. Néstor Milciades Díaz")
+    with der:
+        st.image(str(AQUI / "ejemplos" / "roya_phoma.jpg"), caption="Hoja de BRACOL con roya y phoma")
+
+    st.subheader("El conjunto de datos")
+    st.markdown("**BRACOL** (Esgario et al., 2020): fotos de hojas de café arábica tomadas por el envés sobre fondo claro, "
+                "con las lesiones marcadas una por una. Se usaron las anotaciones revisadas por Fragoso et al. (2025), licencia CC BY 4.0.")
+    m = st.columns(4)
+    m[0].metric("Hojas", "1.744")
+    m[1].metric("Lesiones marcadas", "8.219")
+    m[2].metric("Hojas sanas", "272")
+    m[3].metric("Enfermedades", "4")
+    st.dataframe(pd.DataFrame({"Enfermedad": ["Roya", "Phoma", "Minador", "Cercospora"], "Hojas": ["687", "803", "212", "129"],
+                               "Lesiones": ["6.007", "1.671", "341", "200"]}), hide_index=True, width="stretch")
+    st.caption("Una hoja puede tener más de una enfermedad. Cercospora y minador son escasas, y eso pesa en los resultados.")
+
+    st.subheader("El modelo y su resultado")
+    st.markdown("""
+- **Modelo:** YOLOv12-s a 640 px, con las clases escasas repetidas en el entrenamiento (configuración C). Se comparó con otras dos
+  configuraciones en validación cruzada de 5 pliegues repetida 10 veces, con la prueba de Friedman.
+- **Medida:** MCC por hoja (1 es perfecto, 0 es adivinar). MCC medio **0,663**.
+- **Roya:** MCC 0,909; detecta 97 de cada 100 hojas con roya. **Cercospora** queda bajo la meta (0,379): el modelo no es confiable ahí.
+- **Hojas sanas:** solo 4 de 272 recibieron una falsa alarma.
+""")
+    st.warning("El modelo no está listo para usarse en campo. Esta app es un ejercicio académico de despliegue.", icon=":material/science:")
+
+    st.subheader("Cómo usar la app")
+    c = st.columns(3)
+    c[0].page_link(P_DIAG, label="Diagnóstico: suba una foto", icon=":material/search:")
+    c[1].page_link(P_BANCO, label="Banco de fotos: pruebe sin foto propia", icon=":material/collections:")
+    c[2].page_link(P_RES, label="Qué tan bien funciona", icon=":material/bar_chart:")
+    st.markdown(f"[Código en GitHub]({REPO}) · [Video de la sustentación]({VIDEO})")
 
 
 def pag_diagnostico():
@@ -221,12 +273,14 @@ Autor: **Jhonatan Durán Alvear**. Docente: Dr. Néstor Milciades Díaz.
 - **Modelo:** YOLOv12-s a 640 px, configuración C. Se escogió el entrenamiento con mejor resultado en validación.
 - **Datos:** BRACOL (Esgario et al., 2020), anotaciones revisadas por Fragoso et al. (2025), CC BY 4.0.
 - **Código:** [GitHub]({REPO}), licencia AGPL-3.0, la misma de Ultralytics.
+- **Video de la sustentación:** [Drive]({VIDEO}).
 """)
 
 
-st.navigation([st.Page(pag_diagnostico, title="Diagnóstico", icon=":material/search:", default=True),
-               st.Page(pag_banco, title="Banco de fotos", icon=":material/collections:"),
-               st.Page(pag_lote, title="Varias hojas", icon=":material/photo_library:"),
-               st.Page(pag_resultados, title="Qué tan bien funciona", icon=":material/bar_chart:"),
+P_DIAG = st.Page(pag_diagnostico, title="Diagnóstico", icon=":material/search:", url_path="pag_diagnostico")
+P_BANCO = st.Page(pag_banco, title="Banco de fotos", icon=":material/collections:", url_path="pag_banco")
+P_RES = st.Page(pag_resultados, title="Qué tan bien funciona", icon=":material/bar_chart:", url_path="pag_resultados")
+st.navigation([st.Page(pag_inicio, title="Inicio", icon=":material/home:", default=True), P_DIAG, P_BANCO,
+               st.Page(pag_lote, title="Varias hojas", icon=":material/photo_library:"), P_RES,
                st.Page(pag_monitoreo, title="Monitoreo", icon=":material/monitoring:"),
                st.Page(pag_acerca, title="Acerca", icon=":material/info:")]).run()
