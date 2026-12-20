@@ -36,6 +36,10 @@ YOLOv12-s a 640 px, configuración C, exportado a ONNX. De los entrenamientos di
 
 Límites: solo se evaluó con fotos de una hoja sobre fondo claro, los avisos de cercospora son poco confiables y la roya que apenas empieza es la que más se escapa.
 
+## Proyecto CRISP-DM completo
+
+Los notebooks, scripts y resultados de las fases 2 a 4 están en [`crisp-dm/`](crisp-dm/).
+
 ## Datos y licencia
 
 Las imágenes de `ejemplos/` vienen de BRACOL (Esgario et al., 2020), con anotaciones revisadas por Fragoso et al. (2025), CC BY 4.0. El código y el modelo se publican con licencia AGPL-3.0, la misma de Ultralytics.
