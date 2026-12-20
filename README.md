@@ -4,6 +4,8 @@ Prototipo académico en Streamlit que detecta roya, minador, phoma y cercospora 
 
 **No reemplaza a un técnico.** Todo aviso debe confirmarse antes de actuar sobre el cultivo.
 
+En línea: https://cafe-bracol.streamlit.app
+
 ## Ejecutar
 
 ```
@@ -16,6 +18,7 @@ streamlit run app.py
 | Página | Qué hace |
 |---|---|
 | Diagnóstico | Analiza una foto, marca las lesiones y dice la enfermedad |
+| Banco de fotos | 28 hojas de prueba escogidas al azar, con lo que marcó el experto para comparar |
 | Varias hojas | Analiza un grupo de fotos, el técnico corrige y se descarga un CSV |
 | Qué tan bien funciona | Resultados de la evaluación |
 | Monitoreo | Compara los avisos del modelo con lo que confirmó el técnico |

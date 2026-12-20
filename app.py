@@ -63,26 +63,74 @@ def pag_diagnostico():
         clic = st.button("Analizar la hoja", type="primary", disabled=datos is None, width="stretch")
         if clic:
             st.session_state["foto"] = datos
-    datos = st.session_state.get("foto")
     with der:
-        if not datos:
-            st.info("El resultado aparece aquí.")
+        resultado(st.session_state.get("foto"), umbral)
+
+
+def resultado(datos, umbral, experto=None):
+    """Muestra el análisis de una foto; si viene del banco, lo compara con lo que marcó el experto."""
+    if not datos:
+        st.info("El resultado aparece aquí.")
+        return
+    try:
+        with st.spinner("Analizando…"):
+            cajas, avisos = analizar(datos)
+    except Exception:
+        st.error("No se pudo leer la foto. Pruebe con otro archivo JPG o PNG.")
+        return
+    p = D.por_hoja(cajas)
+    veredicto(p, umbral)
+    for a in avisos:
+        st.warning(a)
+    if experto is not None:
+        marc = [NOMBRE[c] for c in D.CLASES if experto[c]]
+        igual = all((p[c] >= umbral) == bool(experto[c]) for c in D.CLASES)
+        texto = f"**El experto marcó:** {', '.join(marc) if marc else 'hoja sana'}."
+        (st.success if igual else st.info)(texto + (" El modelo coincide." if igual else " El modelo no coincide en todo: compare la tabla."))
+    st.image(D.dibujar(D.abrir(io.BytesIO(datos)), cajas, umbral), width="stretch")
+    filas = []
+    for c in D.CLASES:
+        f = {"Enfermedad": NOMBRE[c], "Confianza": p[c],
+             "Lesiones marcadas": sum(b["enfermedad"] == c and b["confianza"] >= umbral for b in cajas),
+             "Aviso del modelo": "Sí" if p[c] >= umbral else "No"}
+        if experto is not None:
+            f["Experto"] = "Sí" if experto[c] else "No"
+        filas.append(f)
+    st.dataframe(pd.DataFrame(filas), hide_index=True, width="stretch",
+                 column_config={"Confianza": st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f")})
+
+
+@st.cache_data
+def banco():
+    return pd.read_csv(AQUI / "banco" / "banco.csv")
+
+
+def pag_banco():
+    st.title("Banco de fotos")
+    st.write("28 hojas de BRACOL que el modelo **no vio al entrenar**, escogidas al azar dentro de cada grupo. "
+             "Escoja una y compare lo que dice el modelo con lo que marcó el experto.")
+    b = banco()
+    izq, der = st.columns([2, 3], gap="large")
+    with izq:
+        g = st.pills("Grupo", ["Todas"] + list(dict.fromkeys(b.grupo)), default="Todas")
+        umbral = st.slider("Confianza mínima para dar un aviso", .10, .60, D.UMBRAL, .05, key="umbral_banco")
+        x = b if g in (None, "Todas") else b[b.grupo == g]
+        rejilla = st.container(height=560)
+        cols = rejilla.columns(3)
+        for i, r in enumerate(x.itertuples()):
+            with cols[i % 3]:
+                st.image(str(AQUI / "banco" / "mini" / r.archivo), width="stretch")
+                if st.button(r.grupo, key=r.archivo, width="stretch",
+                             type="primary" if st.session_state.get("banco") == r.archivo else "secondary"):
+                    st.session_state["banco"] = r.archivo
+                    st.rerun()
+    with der:
+        a = st.session_state.get("banco")
+        if not a:
+            st.info("Pulse el botón debajo de una foto para analizarla.")
             return
-        try:
-            with st.spinner("Analizando…"):
-                cajas, avisos = analizar(datos)
-        except Exception:
-            st.error("No se pudo leer la foto. Pruebe con otro archivo JPG o PNG.")
-            return
-        p = D.por_hoja(cajas)
-        veredicto(p, umbral)
-        for a in avisos:
-            st.warning(a)
-        st.image(D.dibujar(D.abrir(io.BytesIO(datos)), cajas, umbral), width="stretch")
-        st.dataframe(pd.DataFrame([{"Enfermedad": NOMBRE[c], "Confianza": p[c],
-                                    "Lesiones marcadas": sum(b["enfermedad"] == c and b["confianza"] >= umbral for b in cajas),
-                                    "Aviso": "Sí" if p[c] >= umbral else "No"} for c in D.CLASES]), hide_index=True, width="stretch",
-                     column_config={"Confianza": st.column_config.ProgressColumn(min_value=0, max_value=1, format="%.2f")})
+        st.caption(a)
+        resultado((AQUI / "banco" / a).read_bytes(), umbral, b.set_index("archivo").loc[a].to_dict())
 
 
 def pag_lote():
@@ -177,6 +225,7 @@ Autor: **Jhonatan Durán Alvear**. Docente: Dr. Néstor Milciades Díaz.
 
 
 st.navigation([st.Page(pag_diagnostico, title="Diagnóstico", icon=":material/search:", default=True),
+               st.Page(pag_banco, title="Banco de fotos", icon=":material/collections:"),
                st.Page(pag_lote, title="Varias hojas", icon=":material/photo_library:"),
                st.Page(pag_resultados, title="Qué tan bien funciona", icon=":material/bar_chart:"),
                st.Page(pag_monitoreo, title="Monitoreo", icon=":material/monitoring:"),
